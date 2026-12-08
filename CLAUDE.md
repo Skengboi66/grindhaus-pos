@@ -47,3 +47,8 @@ Features to keep:
 - Escape all data from the database before putting it into HTML.
 - Don't commit secrets. Ask before pushing, creating the repo, or anything that can't be undone.
 - Emir writes in English and prefers concise answers.
+
+## Progress (updated 2026-12-08)
+- Done: repo (`Skengboi66/grindhaus-pos`, private for now), `schema.sql` hardened and tested on local Postgres (rerunnable, server-set order time/number, no un-void, `ping()` for keep-alive), app ported to Supabase (`index.html`, `styles.css`, `app.js`, `config.js`), keep-alive workflow, README.
+- Tested in headless Chromium at 400px against a mocked Supabase: sign-in, not-authorised screen, owner vs staff, sale with discount and cash change, stock deduct/restore, void, live update from another device, reports, all three CSV shapes, settings, offline save failure. Not yet tested against a real Supabase project.
+- Next: Emir creates the Supabase project and sends the Project URL + anon key → fill `config.js` → make repo public and enable Pages → Emir signs up → owner SQL → keep-alive secrets → test on his phone.

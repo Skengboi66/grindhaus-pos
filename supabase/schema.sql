@@ -1,4 +1,5 @@
--- GrindHaus POS — Supabase schema (DRAFT: review, then run in the SQL editor or as a migration)
+-- GrindHaus POS — Supabase schema. Paste the whole file into the Supabase SQL editor and click Run.
+-- Safe to run again: it creates what is missing and replaces functions, triggers and policies.
 -- Access model: only signed-in users listed in public.staff can use the POS.
 --   owner : everything (menu, settings, staff list, sales)
 --   staff : read menu/settings, record sales, void sales
@@ -85,6 +86,9 @@ begin
   select prefix into pre from public.settings where id = 1;
   new.order_no := coalesce(pre,'GH') || '-' || to_char(d,'YYMMDD') || '-' || lpad(seq::text, 3, '0');
   new.created_by := auth.uid();
+  new.created_at := now();      -- the server clock, not the phone's
+  new.voided := false;          -- a sale can't be recorded as already voided
+  new.voided_at := null;
   return new;
 end $$;
 drop trigger if exists orders_assign_no on public.orders;
@@ -114,9 +118,12 @@ for each row execute function public.apply_stock();
 create or replace function public.guard_order_update() returns trigger
 language plpgsql as $$
 begin
+  if old.voided and not new.voided then
+    raise exception 'A voided sale cannot be restored. Ring it up again instead.';
+  end if;
   if not public.is_owner() then
     if (to_jsonb(new) - 'voided' - 'voided_at') <> (to_jsonb(old) - 'voided' - 'voided_at')
-       or (old.voided and not new.voided) then
+    then
       raise exception 'Staff can only void a sale';
     end if;
   end if;
@@ -142,22 +149,48 @@ alter table public.products enable row level security;
 alter table public.orders enable row level security;
 alter table public.order_counters enable row level security;  -- no policies: only triggers touch it
 
+drop policy if exists staff_read on public.staff;
 create policy staff_read  on public.staff for select to authenticated using (public.is_staff());
+drop policy if exists staff_owner on public.staff;
 create policy staff_owner on public.staff for all    to authenticated using (public.is_owner()) with check (public.is_owner());
 
+drop policy if exists settings_read on public.settings;
 create policy settings_read  on public.settings for select to authenticated using (public.is_staff());
+drop policy if exists settings_write on public.settings;
 create policy settings_write on public.settings for all    to authenticated using (public.is_owner()) with check (public.is_owner());
 
+drop policy if exists products_read on public.products;
 create policy products_read  on public.products for select to authenticated using (public.is_staff());
+drop policy if exists products_write on public.products;
 create policy products_write on public.products for all    to authenticated using (public.is_owner()) with check (public.is_owner());
 
+drop policy if exists orders_read on public.orders;
 create policy orders_read   on public.orders for select to authenticated using (public.is_staff());
+drop policy if exists orders_insert on public.orders;
 create policy orders_insert on public.orders for insert to authenticated with check (public.is_staff());
+drop policy if exists orders_void on public.orders;
 create policy orders_void   on public.orders for update to authenticated using (public.is_staff()) with check (public.is_staff());
+drop policy if exists orders_delete on public.orders;
 create policy orders_delete on public.orders for delete to authenticated using (public.is_owner());
 
 -- ---------- realtime (live updates across devices) ----------
-alter publication supabase_realtime add table public.products, public.orders, public.settings;
+do $$
+declare t text;
+begin
+  foreach t in array array['products','orders','settings'] loop
+    if not exists (select 1 from pg_publication_tables
+                   where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;
+
+-- ---------- keep-alive ----------
+-- The GitHub Actions job calls this every few days so the free project isn't paused.
+-- It reads nothing: it only proves the database answered.
+create or replace function public.ping() returns text
+language sql stable as $$ select 'ok'::text $$;
+grant execute on function public.ping() to anon, authenticated;
 
 -- ---------- seed (menu + settings exported from the claude.ai version) ----------
 insert into public.settings (id, name, footer, tax_rate, prefix, round_cash, payments, categories) values

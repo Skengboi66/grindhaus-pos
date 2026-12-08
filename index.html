@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1c2420">
+<title>GrindHaus POS</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<body>
+
+<header>
+  <h1 id="brand">GrindHaus POS</h1>
+  <nav id="nav" class="hide">
+    <button data-v="sell" class="on" onclick="show('sell')">Sell</button>
+    <button data-v="orders" onclick="show('orders')">Sales</button>
+    <button data-v="items" onclick="show('items')">Items</button>
+    <button data-v="reports" onclick="show('reports')">Reports</button>
+    <button data-v="settings" onclick="show('settings')">Settings</button>
+  </nav>
+</header>
+<div id="status" role="status">Starting…</div>
+
+<!-- SIGN IN / NOT AUTHORISED / SETUP -->
+<section class="gate card hide" id="g-signin">
+  <h2 id="siTitle">Sign in</h2>
+  <p class="muted" style="margin:0" id="siHint">Use the email and password you set up for the POS.</p>
+  <form class="form" id="siForm" onsubmit="event.preventDefault();signIn()">
+    <input class="inp" id="siEmail" type="email" autocomplete="email" placeholder="Email" aria-label="Email" required>
+    <input class="inp" id="siPass" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" minlength="6">
+    <button class="btn pri full" id="siBtn" type="submit">Sign in</button>
+  </form>
+  <div class="row" style="margin-top:12px">
+    <button class="linkbtn" id="siToggle" onclick="toggleSignUp()">Create an account</button>
+    <button class="linkbtn" onclick="magicLink()">Email me a sign-in link</button>
+  </div>
+  <p class="muted" id="siMsg" role="status" style="margin:12px 0 0"></p>
+</section>
+<section class="gate card hide" id="g-denied">
+  <h2>Not authorised yet</h2>
+  <p style="margin:0 0 10px">You're signed in as <b id="deniedEmail"></b>, but this account hasn't been added to the POS.</p>
+  <p class="muted" style="margin:0 0 14px">Ask the owner to add you, then tap Check again.</p>
+  <div class="row" style="justify-content:flex-start">
+    <button class="btn pri" onclick="checkAccess()">Check again</button>
+    <button class="btn" onclick="signOut()">Sign out</button>
+  </div>
+</section>
+<section class="gate card hide" id="g-setup">
+  <h2>Setup needed</h2>
+  <p class="muted" style="margin:0">Add the Supabase Project URL and anon key to <code>config.js</code>, then reload. The README explains where to find them.</p>
+</section>
+
+<main id="app" class="hide">
+
+  <!-- SELL -->
+  <section class="view on" id="v-sell">
+    <div class="split">
+      <div>
+        <div class="chips" id="cats"></div>
+        <div class="grid" id="products"><p class="muted">Loading menu…</p></div>
+      </div>
+      <aside class="card cart">
+        <div class="row" style="margin-bottom:6px">
+          <h2 style="margin:0">Current sale</h2>
+          <button class="btn sm" onclick="clearCart()">Clear</button>
+        </div>
+        <div id="lines"></div>
+        <p class="muted" id="emptyMsg">Tap a drink to add it.</p>
+        <div class="form" style="margin-top:10px">
+          <div class="two">
+            <select class="inp" id="discType" onchange="setDisc()" aria-label="Discount type">
+              <option value="pct">Discount %</option>
+              <option value="amt">Discount RM</option>
+            </select>
+            <input class="inp" id="discVal" type="number" min="0" step="0.01" placeholder="0" oninput="setDisc()" aria-label="Discount value">
+          </div>
+          <input class="inp" id="note" placeholder="Note (optional, e.g. customer or event)" aria-label="Sale note">
+        </div>
+        <div class="sum" id="totals" style="margin-top:12px"></div>
+        <label class="lbl">Payment method</label>
+        <div class="chips wrap" id="payChips"></div>
+        <div id="cashBox">
+          <label class="lbl" for="tend">Amount received</label>
+          <input class="inp big" id="tend" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00" oninput="updatePay()">
+          <div class="quick">
+            <button class="btn sm" onclick="quick('exact')">Exact</button>
+            <button class="btn sm" onclick="quick(10)">RM 10</button>
+            <button class="btn sm" onclick="quick(20)">RM 20</button>
+            <button class="btn sm" onclick="quick(50)">RM 50</button>
+            <button class="btn sm" onclick="quick(100)">RM 100</button>
+            <button class="btn sm" onclick="quick('')">Clear</button>
+          </div>
+        </div>
+        <div id="change" class="lbl" style="font-size:15px;margin:10px 0 0"></div>
+        <button class="btn pri full" id="payBtn" style="margin-top:10px;padding:13px;font-size:16px" onclick="checkout()" disabled>Charge <span id="payAmt">RM 0.00</span></button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- SALES HISTORY -->
+  <section class="view" id="v-orders">
+    <div class="card">
+      <h2>Sales history</h2>
+      <div class="scroll" id="orderList"></div>
+    </div>
+  </section>
+
+  <!-- ITEMS -->
+  <section class="view" id="v-items">
+    <div class="split">
+      <div class="card">
+        <h2>Menu</h2>
+        <div id="itemList"></div>
+      </div>
+      <div class="stack" id="itemTools">
+        <div class="card">
+          <h2 id="formTitle">New item</h2>
+          <div class="form">
+            <input class="inp" id="fName" placeholder="Name, e.g. Latte (Iced)" aria-label="Item name">
+            <div class="two">
+              <input class="inp" id="fPrice" type="number" min="0" step="0.01" placeholder="Price (RM)" aria-label="Price">
+              <select class="inp" id="fCat" aria-label="Category"></select>
+            </div>
+            <label class="check"><input type="checkbox" id="fTrack" onchange="document.getElementById('fStock').disabled=!this.checked"> Track stock</label>
+            <input class="inp" id="fStock" type="number" min="0" step="1" placeholder="Cups on hand" disabled aria-label="Stock on hand">
+            <label class="check"><input type="checkbox" id="fActive" checked> Show on sell screen</label>
+            <div class="row">
+              <button class="btn pri" onclick="saveItem()">Save item</button>
+              <button class="btn" onclick="resetForm()">New</button>
+              <button class="btn bad" id="delBtn" onclick="deleteItem()">Delete item</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Categories</h2>
+          <div class="chips wrap" id="catTags"></div>
+          <div class="row" style="margin-top:6px">
+            <input class="inp" id="newCat" placeholder="New category" style="flex:1" aria-label="New category name">
+            <button class="btn" onclick="addCat()">Add</button>
+          </div>
+        </div>
+      </div>
+      <p class="muted hide" id="itemsRO">Only the owner can change the menu.</p>
+    </div>
+  </section>
+
+  <!-- REPORTS -->
+  <section class="view" id="v-reports">
+    <div class="row" style="margin-bottom:12px">
+      <div class="chips" id="ranges" style="margin:0"></div>
+      <button class="btn sm" onclick="copyCSV()">Copy as CSV</button>
+    </div>
+    <div id="rep"></div>
+    <div class="card" id="dlCard" style="margin-top:14px">
+      <h2>Download sales as CSV</h2>
+      <div class="chips wrap" id="dlTypes"></div>
+      <div class="two">
+        <select class="inp" id="dlPeriod" aria-label="Period"></select>
+        <select class="inp" id="dlKind" aria-label="What each row shows">
+          <option value="sales">One row per sale</option>
+          <option value="items">One row per drink sold</option>
+          <option value="daily">One row per day (totals)</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top:10px;justify-content:flex-start">
+        <button class="btn pri" id="dlBtn" onclick="downloadCSV()" disabled>Download CSV</button>
+        <span class="muted" id="dlMsg"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="v-settings">
+    <div class="split">
+      <div class="card">
+        <h2>Business</h2>
+        <div class="form">
+          <label class="lbl" style="margin:0" for="sName">Business name</label>
+          <input class="inp" id="sName">
+          <label class="lbl" style="margin:0" for="sFooter">Receipt footer</label>
+          <input class="inp" id="sFooter">
+          <div class="two">
+            <div>
+              <label class="lbl" style="margin:0" for="sTax">Tax / SST rate (%)</label>
+              <input class="inp" id="sTax" type="number" min="0" step="0.01">
+            </div>
+            <div>
+              <label class="lbl" style="margin:0" for="sPrefix">Receipt prefix</label>
+              <input class="inp" id="sPrefix" maxlength="6">
+            </div>
+          </div>
+          <label class="check"><input type="checkbox" id="sRound"> Round cash totals to nearest 5 sen</label>
+          <label class="lbl" style="margin:0" for="sPay">Payment methods (comma separated)</label>
+          <input class="inp" id="sPay">
+          <div><button class="btn pri" id="sSave" onclick="saveSettings()">Save settings</button></div>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <h2>Account</h2>
+          <p style="margin:0 0 10px">Signed in as <b id="acctEmail"></b> <span class="tag" id="acctRole"></span></p>
+          <button class="btn" onclick="signOut()">Sign out</button>
+        </div>
+        <div class="card">
+          <h2>Where data is kept</h2>
+          <p class="muted" style="margin:0 0 10px">The menu, sales and settings are kept in the GrindHaus Supabase database, so every signed-in device sees the same data. Copy a backup now and then.</p>
+          <button class="btn" onclick="copyBackup()">Copy backup (JSON)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div id="modalBg" onclick="if(event.target===this)closeModal()">
+  <div id="receipt" role="dialog" aria-label="Receipt"></div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

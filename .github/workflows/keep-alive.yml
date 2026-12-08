@@ -1,0 +1,32 @@
+# Supabase pauses free projects after about a week with no activity.
+# This job calls the database's ping() function every 3 days so the POS stays awake between events.
+# It needs two repository secrets: SUPABASE_URL and SUPABASE_ANON_KEY (Settings → Secrets and variables → Actions).
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: '17 1 */3 * *'   # 01:17 UTC (09:17 in Malaysia) every 3 days
+  workflow_dispatch:          # lets you run it by hand from the Actions tab
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping the database
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::warning::SUPABASE_URL or SUPABASE_ANON_KEY secret is missing, so nothing was pinged."
+            exit 0
+          fi
+          status=$(curl -sS -o response.txt -w '%{http_code}' -X POST \
+            "${SUPABASE_URL%/}/rest/v1/rpc/ping" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Content-Type: application/json" -d '{}' --retry 3 --retry-delay 10)
+          echo "HTTP $status: $(cat response.txt)"
+          [ "$status" = "200" ] || { echo "::error::Supabase did not answer. If the project is paused, restore it in the Supabase dashboard."; exit 1; }
