@@ -3,6 +3,6 @@
 // decide who can read or change anything. Never put the service_role key here.
 // Find them in Supabase: Project Settings → API (or Data API).
 window.GRINDHAUS_CONFIG = {
-  supabaseUrl: '',      // e.g. 'https://abcdefghijkl.supabase.co'
-  supabaseAnonKey: ''   // the "anon public" key, or the newer "publishable" key (sb_publishable_…)
+  supabaseUrl: 'https://owafznbupufvymtnizew.supabase.co',
+  supabaseAnonKey: 'sb_publishable_IoYt1T3Qd73_XXJk3USkuA_fJ75sL9_'  // publishable key: safe to be public
 };
