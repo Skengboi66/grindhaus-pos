@@ -1,0 +1,35 @@
+{
+  "exported_from": "GrindHaus POS (claude.ai artifact database)",
+  "exported_at": "2026-12-09",
+  "settings": {
+    "name": "GrindHaus",
+    "footer": "Thank you for supporting GrindHaus!",
+    "tax_rate": 0,
+    "prefix": "GH",
+    "round_cash": true,
+    "payments": ["Cash", "Card", "DuitNow QR", "E-wallet"],
+    "categories": ["Signature", "Coffee", "Non Coffee", "Refresher", "Other"]
+  },
+  "products": [
+    {"id": "montblanc-iced",   "name": "Mont Blanc (Iced)",           "price": 14, "category": "Signature",  "sort_order": 0},
+    {"id": "tiramisu-iced",    "name": "Cloud Tiramisu Latte (Iced)", "price": 13, "category": "Signature",  "sort_order": 1},
+    {"id": "sunnypop-iced",    "name": "Sunny Pop (Iced)",            "price": 13, "category": "Signature",  "sort_order": 2},
+    {"id": "americano-hot",    "name": "Americano (Hot)",             "price": 8,  "category": "Coffee",     "sort_order": 3},
+    {"id": "americano-iced",   "name": "Americano (Iced)",            "price": 9,  "category": "Coffee",     "sort_order": 4},
+    {"id": "latte-hot",        "name": "Latte (Hot)",                 "price": 9,  "category": "Coffee",     "sort_order": 5},
+    {"id": "latte-iced",       "name": "Latte (Iced)",                "price": 10, "category": "Coffee",     "sort_order": 6},
+    {"id": "spanish-hot",      "name": "Spanish Latte (Hot)",         "price": 10, "category": "Coffee",     "sort_order": 7},
+    {"id": "spanish-iced",     "name": "Spanish Latte (Iced)",        "price": 11, "category": "Coffee",     "sort_order": 8},
+    {"id": "mocha-hot",        "name": "Mocha (Hot)",                 "price": 10, "category": "Coffee",     "sort_order": 9},
+    {"id": "mocha-iced",       "name": "Mocha (Iced)",                "price": 11, "category": "Coffee",     "sort_order": 10},
+    {"id": "cortado-hot",      "name": "Cortado (Hot)",               "price": 7,  "category": "Coffee",     "sort_order": 11},
+    {"id": "chocolate-hot",    "name": "Chocolate (Hot)",             "price": 9,  "category": "Non Coffee", "sort_order": 12},
+    {"id": "chocolate-iced",   "name": "Chocolate (Iced)",            "price": 10, "category": "Non Coffee", "sort_order": 13},
+    {"id": "blackforest-iced", "name": "Black Forest (Iced)",         "price": 11, "category": "Non Coffee", "sort_order": 14},
+    {"id": "smatcha-iced",     "name": "Strawberry Matcha (Iced)",    "price": 13, "category": "Non Coffee", "sort_order": 15},
+    {"id": "bmatcha-iced",     "name": "Blueberry Matcha (Iced)",     "price": 13, "category": "Non Coffee", "sort_order": 16},
+    {"id": "smojito-iced",     "name": "Strawberry Mojito (Iced)",    "price": 10, "category": "Refresher",  "sort_order": 17},
+    {"id": "bmojito-iced",     "name": "Blueberry Mojito (Iced)",     "price": 10, "category": "Refresher",  "sort_order": 18}
+  ],
+  "orders": []
+}
