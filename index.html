@@ -46,6 +46,16 @@
     <button class="btn" onclick="signOut()">Sign out</button>
   </div>
 </section>
+<section class="gate card hide" id="g-error">
+  <h2>Database problem</h2>
+  <p style="margin:0 0 10px">The database answered, but with an error:</p>
+  <p class="muted" style="margin:0 0 10px"><code id="errText"></code></p>
+  <p class="muted" style="margin:0 0 14px">This usually means <code>supabase/schema.sql</code> hasn't been run in this Supabase project yet, or it stopped partway with an error.</p>
+  <div class="row" style="justify-content:flex-start">
+    <button class="btn pri" onclick="checkAccess()">Try again</button>
+    <button class="btn" onclick="signOut()">Sign out</button>
+  </div>
+</section>
 <section class="gate card hide" id="g-setup">
   <h2>Setup needed</h2>
   <p class="muted" style="margin:0">Add the Supabase Project URL and anon key to <code>config.js</code>, then reload. The README explains where to find them.</p>

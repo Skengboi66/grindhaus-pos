@@ -60,11 +60,11 @@ const sortOrders=()=>{orders.sort((a,b)=>b.ts-a.ts); if(orders.length>ORDER_LIMI
 
 /* ---------- screens ---------- */
 function showGate(which){
-  ['signin','denied','setup'].forEach(g=>$('#g-'+g).classList.toggle('hide',g!==which));
+  ['signin','denied','setup','error'].forEach(g=>$('#g-'+g).classList.toggle('hide',g!==which));
   $('#app').classList.add('hide'); $('#nav').classList.add('hide');
 }
 function showApp(){
-  ['signin','denied','setup'].forEach(g=>$('#g-'+g).classList.add('hide'));
+  ['signin','denied','setup','error'].forEach(g=>$('#g-'+g).classList.add('hide'));
   $('#app').classList.remove('hide'); $('#nav').classList.remove('hide');
   $('#acctEmail').textContent=userEmail; $('#acctRole').textContent=role||'';
   show(view);
@@ -94,7 +94,11 @@ async function checkAccess(){
   setStatus('Checking access…');
   let row;
   try{row=await q(sb.from('staff').select('role').eq('user_id',userId).maybeSingle());}
-  catch(e){setStatus('Can’t reach the database. Check your connection; trying again shortly.','warn');setTimeout(checkAccess,5000);return;}
+  catch(e){
+    // A PostgREST error has a code: the server answered, so retrying won't help.
+    if(e&&e.code){$('#errText').textContent=(e.code+': '+(e.message||'')).trim();setStatus('The database isn’t set up correctly.','bad');showGate('error');return;}
+    setStatus('Can’t reach the database. Check your connection; trying again shortly.','warn');showGate('denied');$('#deniedEmail').textContent=userEmail;setTimeout(checkAccess,5000);return;
+  }
   if(!row){role=null;$('#deniedEmail').textContent=userEmail;setStatus('Signed in, waiting for access.','warn');showGate('denied');return;}
   role=row.role; canAdmin=role==='owner'; canWrite=true;
   showApp(); startData();
